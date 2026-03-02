@@ -52,6 +52,9 @@ GTProxy comes with several built-in commands:
   <Card title="/skin" icon="shirt" href="/commands/skin">
     Change your skin code
   </Card>
+  <Card title="/exit" icon="right-from-bracket" href="/commands/exit">
+    Exit the current world
+  </Card>
 </CardGroup>
 
 ## Command Results
@@ -71,8 +74,9 @@ You can register custom commands using Lua scripts. See the [Lua Scripting API](
 ### Example: Custom Command
 
 ```lua
-Commands.register("hello", "Say hello", function(args)
-    Logger.info("Hello from custom command!")
+command.register("hello", "Say hello", function(ctx)
+    logger.info("Hello from custom command!")
+    return true
 end)
 ```
 

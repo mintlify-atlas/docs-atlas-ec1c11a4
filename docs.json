@@ -45,7 +45,8 @@
           "commands/proxy",
           "commands/warp",
           "commands/nick",
-          "commands/skin"
+          "commands/skin",
+          "commands/exit"
         ]
       },
       {
