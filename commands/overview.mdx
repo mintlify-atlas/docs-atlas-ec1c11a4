@@ -1,0 +1,92 @@
+---
+title: "Command System Overview"
+description: "Learn about GTProxy's built-in command system for runtime control and debugging"
+---
+
+## Introduction
+
+GTProxy includes a powerful command system that allows you to interact with the proxy at runtime. Commands are executed in-game through the chat interface and provide various debugging, modification, and utility features.
+
+## How Commands Work
+
+Commands are prefixed with `/` (the default prefix) and executed by sending them in the Growtopia chat. The proxy intercepts these messages, executes the command, and sends responses back to you.
+
+### Command Structure
+
+```
+/command [arguments]
+```
+
+- **Command name**: The identifier for the command (e.g., `help`, `warp`, `debug`)
+- **Arguments**: Optional parameters that modify the command's behavior
+
+### Example Usage
+
+```
+/help
+/warp START
+/debug player 1
+/nick CustomName
+```
+
+## Built-in Commands
+
+GTProxy comes with several built-in commands:
+
+<CardGroup cols={2}>
+  <Card title="/help" icon="circle-question" href="/commands/help">
+    List all available commands or show command usage
+  </Card>
+  <Card title="/debug" icon="bug" href="/commands/debug">
+    Show debug information about players, world, tiles, or objects
+  </Card>
+  <Card title="/proxy" icon="server" href="/commands/proxy">
+    Test command to verify proxy functionality
+  </Card>
+  <Card title="/warp" icon="door-open" href="/commands/warp">
+    Warp to a different world
+  </Card>
+  <Card title="/nick" icon="user" href="/commands/nick">
+    Change your display name
+  </Card>
+  <Card title="/skin" icon="shirt" href="/commands/skin">
+    Change your skin code
+  </Card>
+</CardGroup>
+
+## Command Results
+
+Commands return one of three result types:
+
+- **Success**: Command executed successfully
+- **InvalidArguments**: Command received incorrect or missing arguments
+- **Failed**: Command execution failed for some reason
+
+When a command fails, you'll receive an error message explaining what went wrong.
+
+## Custom Commands via Lua
+
+You can register custom commands using Lua scripts. See the [Lua Scripting API](/scripting/api/commands) for details on creating your own commands.
+
+### Example: Custom Command
+
+```lua
+Commands.register("hello", "Say hello", function(args)
+    Logger.info("Hello from custom command!")
+end)
+```
+
+## Command Prefix
+
+The default command prefix is `/`. This can be customized programmatically through the `CommandRegistry::set_prefix()` method if you're modifying the source code.
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Try Commands" icon="play" href="/commands/help">
+    Start with the /help command to see all available commands
+  </Card>
+  <Card title="Lua Scripting" icon="code" href="/scripting/getting-started">
+    Learn how to create custom commands with Lua
+  </Card>
+</CardGroup>

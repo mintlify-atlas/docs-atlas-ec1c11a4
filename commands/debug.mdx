@@ -1,0 +1,206 @@
+---
+title: "/debug Command"
+description: "Show detailed debug information about players, world state, tiles, and objects"
+---
+
+## Overview
+
+The `/debug` command provides detailed runtime information about the game state, including player data, world information, tile maps, and objects. This is essential for development, troubleshooting, and understanding the proxy's internal state.
+
+## Syntax
+
+```
+/debug <target> [arguments]
+```
+
+<ParamField path="target" type="string" required>
+  The debug target to inspect. Valid options:
+  - `player` - Show player information
+  - `world` - Show world state information
+  - `tile` - Show tile information (not fully implemented)
+  - `object` - Show object information (not fully implemented)
+</ParamField>
+
+## Usage Examples
+
+### Debug All Players
+
+To list all players currently in the world:
+
+```
+/debug player
+```
+
+**Output:**
+```
+Total Players: 3
+[1] Player1 (512.0, 384.0)
+[2] Player2 (768.0, 512.0)
+[3] Player3 (256.0, 640.0)
+```
+
+The format shows:
+- **[NetID]** - The network ID assigned to the player
+- **Name** - The player's display name
+- **(X, Y)** - The player's position in the world
+
+### Debug Specific Player
+
+To get detailed information about a specific player by NetID:
+
+```
+/debug player 1
+```
+
+**Output:**
+```
+Player Info (NetID: 1):
+Name: Player1 (User: 12345)
+Pos: 512.0, 384.0
+Country: US
+Mod: 0, SuperMod: 0
+```
+
+<ParamField path="net_id" type="integer" optional>
+  The network ID of the player to inspect. Use `/debug player` without arguments to see all NetIDs.
+</ParamField>
+
+### Debug World State
+
+To see information about the current world:
+
+```
+/debug world
+```
+
+**Output:**
+```
+World Info:
+Version: 25
+Size: 100x60
+Tiles: 6000
+Objects: 42
+Player Count: 3
+```
+
+This shows:
+- **Version**: World data format version
+- **Size**: World dimensions (width x height in tiles)
+- **Tiles**: Total number of tiles in the world
+- **Objects**: Number of dropped items or world objects
+- **Player Count**: Number of players currently in the world
+
+### Invalid Target
+
+If you provide an invalid debug target:
+
+```
+/debug invalid
+```
+
+**Output:**
+```
+Unknown debug target: invalid
+```
+
+## Player Information Fields
+
+When debugging a specific player, you get:
+
+| Field | Description |
+|-------|-------------|
+| **NetID** | Unique network identifier for the player |
+| **Name** | Display name shown in-game |
+| **User ID** | Growtopia user ID |
+| **Position** | X, Y coordinates in the world |
+| **Country** | Two-letter country code |
+| **Mod** | Whether the player is a moderator (0 or 1) |
+| **SuperMod** | Whether the player is a super moderator (0 or 1) |
+
+## Error Handling
+
+### Missing Arguments
+
+```
+/debug
+```
+
+**Output:**
+```
+Usage: /debug <player|world|tile|object>
+```
+
+### Invalid NetID
+
+If you provide a non-numeric NetID:
+
+```
+/debug player abc
+```
+
+**Output:**
+```
+Invalid NetID format.
+```
+
+### Player Not Found
+
+If the NetID doesn't exist:
+
+```
+/debug player 999
+```
+
+**Output:**
+```
+Player with NetID 999 not found.
+```
+
+## Implementation Details
+
+### Source Reference
+
+Implementation: `/home/daytona/workspace/source/src/command/commands/debug_command.hpp:16`
+
+### How It Works
+
+1. **Parses arguments**: Validates the debug target and any additional parameters
+2. **Queries world state**: Accesses the `World` singleton to retrieve current state
+3. **Formats output**: Uses `fmt::format` to create readable debug information
+4. **Sends log packets**: Sends `packet::message::Log` packets to display information
+
+### Dependencies
+
+The debug command relies on:
+- `world::World` - Singleton managing world state
+- `player::Player` - Player entity data
+- `world::TileMap` - Tile storage and management
+- `world::ObjectMap` - Dropped item and object management
+
+## Use Cases
+
+<CardGroup cols={2}>
+  <Card title="Player Tracking" icon="users">
+    Monitor player positions and identify users by NetID
+  </Card>
+  <Card title="World Analysis" icon="globe">
+    Understand world structure and object distribution
+  </Card>
+  <Card title="Mod Detection" icon="shield">
+    Identify moderators and super moderators in the world
+  </Card>
+  <Card title="Development" icon="code">
+    Debug proxy behavior and verify data parsing
+  </Card>
+</CardGroup>
+
+## Related Commands
+
+<CardGroup cols={2}>
+  <Card title="/help" icon="circle-question" href="/commands/help">
+    List all available commands
+  </Card>
+  <Card title="World API" icon="globe" href="/scripting/api/world">
+    Access world data from Lua scripts
+  </Card>
+</CardGroup>

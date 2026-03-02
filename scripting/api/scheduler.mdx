@@ -1,0 +1,426 @@
+---
+title: "Scheduler API"
+description: "Schedule timed tasks and callbacks"
+---
+
+## Overview
+
+The `scheduler` global allows you to schedule tasks to run after a delay or at regular intervals. All time values are in milliseconds.
+
+## Scheduling Tasks
+
+### One-Shot Tasks
+
+<ParamField path="scheduler.schedule" type="function">
+  <ParamField path="delay" type="number" required>
+    Delay in milliseconds before executing the callback
+  </ParamField>
+  <ParamField path="callback" type="function" required>
+    Function to execute after the delay
+  </ParamField>
+  
+  Schedule a callback to run once after a specified delay.
+  
+  Returns a task ID that can be used to cancel the task.
+  
+  ```lua
+  local task_id = scheduler.schedule(1000, function()
+      logger.info("This runs once after 1 second")
+  end)
+  ```
+</ParamField>
+
+### Periodic Tasks
+
+<ParamField path="scheduler.schedule_periodic" type="function">
+  <ParamField path="interval" type="number" required>
+    Interval in milliseconds between executions
+  </ParamField>
+  <ParamField path="callback" type="function" required>
+    Function to execute repeatedly. Must return `true` to continue, `false` to stop.
+  </ParamField>
+  <ParamField path="initial_delay" type="number">
+    Optional initial delay before first execution (defaults to `interval`)
+  </ParamField>
+  
+  Schedule a callback to run repeatedly at a fixed interval.
+  
+  Returns a task ID that can be used to cancel the task.
+  
+  ```lua
+  local task_id = scheduler.schedule_periodic(500, function()
+      logger.info("This runs every 500ms")
+      return true  -- Continue running
+  end)
+  ```
+</ParamField>
+
+### Periodic with Initial Delay
+
+```lua
+local task_id = scheduler.schedule_periodic(1000, function()
+    logger.info("Runs every 1s, starts after 2s")
+    return true
+end, 2000)  -- 2000ms initial delay
+```
+
+## Task Management
+
+### Cancel Task
+
+<ParamField path="scheduler.cancel" type="function">
+  <ParamField path="task_id" type="number" required>
+    The task ID returned by `schedule()` or `schedule_periodic()`
+  </ParamField>
+  
+  Cancel a specific pending task.
+  
+  ```lua
+  scheduler.cancel(task_id)
+  ```
+</ParamField>
+
+### Cancel All Tasks
+
+<ParamField path="scheduler.cancel_all" type="function">
+  Cancel all pending tasks.
+  
+  ```lua
+  scheduler.cancel_all()
+  logger.info("All tasks cancelled")
+  ```
+</ParamField>
+
+### Check if Task is Pending
+
+<ParamField path="scheduler.is_pending" type="function">
+  <ParamField path="task_id" type="number" required>
+    The task ID to check
+  </ParamField>
+  
+  Returns `true` if the task is still pending (not executed or cancelled).
+  
+  ```lua
+  if scheduler.is_pending(task_id) then
+      logger.info("Task is still pending")
+  end
+  ```
+</ParamField>
+
+### Get Pending Task Count
+
+<ParamField path="scheduler.pending_count" type="function">
+  Returns the number of pending tasks.
+  
+  ```lua
+  local count = scheduler.pending_count()
+  logger.info("There are {} pending tasks", count)
+  ```
+</ParamField>
+
+## Examples
+
+### Simple Delay
+
+```lua
+logger.info("Starting...")
+
+scheduler.schedule(1000, function()
+    logger.info("1 second has passed")
+end)
+```
+
+### Periodic Timer
+
+```lua
+local tick_count = 0
+
+local task_id = scheduler.schedule_periodic(1000, function()
+    tick_count = tick_count + 1
+    logger.info("Tick #{}", tick_count)
+    
+    if tick_count >= 10 then
+        logger.info("Stopping after 10 ticks")
+        return false  -- Stop the timer
+    end
+    
+    return true  -- Continue running
+end)
+```
+
+### Delayed Message
+
+```lua
+command.register("remind", "Set a reminder", function(ctx)
+    if #ctx.args < 2 then
+        ctx:reply("Usage: /remind <seconds> <message>")
+        return false
+    end
+    
+    local seconds = tonumber(ctx.args[1])
+    if not seconds then
+        ctx:reply("`4Error: ``Invalid time")
+        return false
+    end
+    
+    local message = table.concat(ctx.args, " ", 2)
+    
+    scheduler.schedule(seconds * 1000, function()
+        local log = LogPacket.new()
+        log.msg = "`2[Reminder] ``" .. message
+        send.to_client(log)
+    end)
+    
+    ctx:reply("`2Reminder set for {} seconds", seconds)
+    return true
+end)
+```
+
+### Position Tracker
+
+```lua
+local tracking = false
+local track_task_id = nil
+
+command.register("track", "Toggle position tracking", function(ctx)
+    if tracking then
+        scheduler.cancel(track_task_id)
+        tracking = false
+        ctx:reply("`2Position tracking stopped")
+    else
+        track_task_id = scheduler.schedule_periodic(1000, function()
+            local player = world:get_local_player()
+            if player then
+                logger.info("Position: ({}, {})", player.position.x, player.position.y)
+            end
+            return true
+        end)
+        
+        tracking = true
+        ctx:reply("`2Position tracking started")
+    end
+    
+    return true
+end)
+```
+
+### Auto-Disconnect Timer
+
+```lua
+command.register("afk", "Auto-disconnect after time", function(ctx)
+    if #ctx.args < 1 then
+        ctx:reply("Usage: /afk <minutes>")
+        return false
+    end
+    
+    local minutes = tonumber(ctx.args[1])
+    if not minutes or minutes <= 0 then
+        ctx:reply("`4Error: ``Invalid time")
+        return false
+    end
+    
+    local seconds = minutes * 60
+    
+    scheduler.schedule(seconds * 1000, function()
+        packet.send_text("action|quit", true)
+        logger.info("Auto-disconnected after {} minutes", minutes)
+    end)
+    
+    ctx:reply("`2Will disconnect in {} minutes", minutes)
+    return true
+end)
+```
+
+### Countdown Timer
+
+```lua
+command.register("countdown", "Start a countdown", function(ctx)
+    if #ctx.args < 1 then
+        ctx:reply("Usage: /countdown <seconds>")
+        return false
+    end
+    
+    local seconds = tonumber(ctx.args[1])
+    if not seconds or seconds <= 0 then
+        ctx:reply("`4Error: ``Invalid time")
+        return false
+    end
+    
+    local remaining = seconds
+    
+    local task_id = scheduler.schedule_periodic(1000, function()
+        ctx:reply("`2{} seconds remaining", remaining)
+        
+        remaining = remaining - 1
+        
+        if remaining < 0 then
+            ctx:reply("`2Countdown finished!")
+            return false
+        end
+        
+        return true
+    end)
+    
+    return true
+end)
+```
+
+### Task Manager
+
+```lua
+local tasks = {}
+
+local function schedule(key, delay, fn)
+    tasks[key] = scheduler.schedule(delay, fn)
+    return tasks[key]
+end
+
+local function schedule_periodic(key, interval, fn, initial_delay)
+    if initial_delay then
+        tasks[key] = scheduler.schedule_periodic(interval, fn, initial_delay)
+    else
+        tasks[key] = scheduler.schedule_periodic(interval, fn)
+    end
+    return tasks[key]
+end
+
+command.register("tasks", "Show pending tasks", function(ctx)
+    local count = scheduler.pending_count()
+    ctx:reply("`2Pending tasks: ``{}", count)
+    
+    for key, task_id in pairs(tasks) do
+        if scheduler.is_pending(task_id) then
+            ctx:reply("`2  - ``{} (ID: {})", key, task_id)
+        end
+    end
+    
+    return true
+end)
+```
+
+### Cleanup on Disconnect
+
+```lua
+local active_tasks = {}
+
+event.on("server:Disconnect", function(ctx)
+    logger.info("Cancelling {} active tasks", #active_tasks)
+    
+    for _, task_id in ipairs(active_tasks) do
+        scheduler.cancel(task_id)
+    end
+    
+    active_tasks = {}
+end)
+
+event.on("server:Connect", function(ctx)
+    local task_id = scheduler.schedule_periodic(5000, function()
+        logger.info("Heartbeat")
+        return true
+    end)
+    
+    table.insert(active_tasks, task_id)
+end)
+```
+
+## Coroutine Integration
+
+You can use Lua coroutines with the scheduler for async-style code:
+
+```lua
+function sleep(ms)
+    local co = coroutine.running()
+    scheduler.schedule(ms, function()
+        coroutine.resume(co)
+    end)
+    coroutine.yield()
+end
+
+event.on("server:Connect", function()
+    coroutine.wrap(function()
+        logger.info("Connected!")
+        sleep(1000)
+        logger.info("1 second later!")
+        sleep(1000)
+        logger.info("2 seconds later!")
+    end)()
+end)
+```
+
+## Best Practices
+
+<Tip>
+**Always return a boolean from periodic tasks**
+
+```lua
+scheduler.schedule_periodic(1000, function()
+    -- Do work
+    
+    if should_stop then
+        return false  -- Stop
+    end
+    
+    return true  -- Continue
+end)
+```
+</Tip>
+
+<Warning>
+**Clean up tasks when they're no longer needed**
+
+```lua
+local task_id = scheduler.schedule_periodic(1000, function()
+    return true
+end)
+
+-- Later, when done:
+scheduler.cancel(task_id)
+```
+</Warning>
+
+<Tip>
+**Store task IDs for later management**
+
+```lua
+local tasks = {}
+
+tasks.heartbeat = scheduler.schedule_periodic(5000, function()
+    logger.info("Heartbeat")
+    return true
+end)
+
+-- Later:
+if scheduler.is_pending(tasks.heartbeat) then
+    scheduler.cancel(tasks.heartbeat)
+end
+```
+</Tip>
+
+<Warning>
+**Be careful with very short intervals**
+
+Very short intervals (< 50ms) can cause performance issues:
+
+```lua
+-- May cause performance issues
+scheduler.schedule_periodic(10, function()
+    return true
+end)
+
+-- Better
+scheduler.schedule_periodic(100, function()
+    return true
+end)
+```
+</Warning>
+
+## See Also
+
+<CardGroup cols={2}>
+  <Card title="Events API" icon="bolt" href="/scripting/api/events">
+    Use scheduler with events
+  </Card>
+  <Card title="Examples" icon="code" href="/scripting/examples">
+    More scheduler examples
+  </Card>
+</CardGroup>

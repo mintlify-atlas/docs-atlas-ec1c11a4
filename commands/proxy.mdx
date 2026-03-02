@@ -1,0 +1,125 @@
+---
+title: "/proxy Command"
+description: "Test command to verify proxy functionality"
+---
+
+## Overview
+
+The `/proxy` command is a simple test command that verifies the proxy's command system is working correctly. It requires no arguments and simply responds with a success message.
+
+## Syntax
+
+```
+/proxy
+```
+
+This command takes no arguments.
+
+## Usage Example
+
+### Execute Proxy Test
+
+```
+/proxy
+```
+
+**Output:**
+```
+Proxy command executed successfully!
+```
+
+## Purpose
+
+This command serves several purposes:
+
+<CardGroup cols={2}>
+  <Card title="Verification" icon="check">
+    Quickly verify that the proxy is running and processing commands
+  </Card>
+  <Card title="Testing" icon="flask">
+    Test the command execution pipeline without side effects
+  </Card>
+  <Card title="Example" icon="graduation-cap">
+    Serves as a minimal example for developers creating custom commands
+  </Card>
+  <Card title="Troubleshooting" icon="wrench">
+    Diagnose command system issues with a simple test case
+  </Card>
+</CardGroup>
+
+## Implementation Details
+
+### Source Reference
+
+Implementation: `/home/daytona/workspace/source/src/command/commands/proxy_command.hpp:7`
+
+### How It Works
+
+1. **Receives command**: The command registry routes `/proxy` to the `ProxyCommand` handler
+2. **Creates log packet**: Constructs a `packet::message::Log` packet with the success message
+3. **Sends response**: Writes the packet to the server connection to display in chat
+4. **Returns success**: Returns `Result::Success` to indicate successful execution
+
+### Code Structure
+
+```cpp
+Result execute(const Context& ctx) override
+{
+    packet::message::Log pkt{};
+    pkt.msg = "Proxy command executed successfully!";
+    packet::PacketHelper::write(pkt, ctx.server);
+    return Result::Success;
+}
+```
+
+This is the simplest possible command implementation, making it ideal for understanding the command system architecture.
+
+## Use Cases
+
+### Development
+
+When developing GTProxy or creating custom commands, use `/proxy` to:
+
+- Verify the proxy is intercepting chat messages
+- Test command registration and routing
+- Confirm packet sending works correctly
+- Ensure the command context is properly initialized
+
+### Troubleshooting
+
+If other commands aren't working:
+
+1. Try `/proxy` first
+2. If it works, the issue is specific to the other command
+3. If it fails, there's a problem with the command system itself
+
+### Learning
+
+For developers new to GTProxy:
+
+- Study the `/proxy` command source code as a starting point
+- Use it as a template for creating simple custom commands
+- Understand the minimal requirements for command execution
+
+## Creating Similar Commands
+
+You can create similar test commands using Lua:
+
+```lua
+Commands.register("test", "My test command", function(args)
+    Logger.info("Test command executed!")
+end)
+```
+
+See the [Lua Commands API](/scripting/api/commands) for more details.
+
+## Related Commands
+
+<CardGroup cols={2}>
+  <Card title="/help" icon="circle-question" href="/commands/help">
+    List all available commands
+  </Card>
+  <Card title="Custom Commands" icon="code" href="/scripting/api/commands">
+    Create your own commands with Lua
+  </Card>
+</CardGroup>

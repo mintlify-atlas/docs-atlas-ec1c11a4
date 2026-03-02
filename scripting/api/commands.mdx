@@ -1,0 +1,383 @@
+---
+title: "Command Registration API"
+description: "Register and manage custom proxy commands"
+---
+
+## Overview
+
+The `command` global allows you to register custom commands that can be executed from the game client. Commands are executed with a configurable prefix (default: `/`).
+
+## Registering Commands
+
+### With Description
+
+<ParamField path="command.register" type="function">
+  <ParamField path="name" type="string" required>
+    The command name (without prefix)
+  </ParamField>
+  <ParamField path="description" type="string">
+    Optional description of what the command does
+  </ParamField>
+  <ParamField path="callback" type="function" required>
+    Function to execute when command is called. Must return `true` on success, `false` on failure.
+  </ParamField>
+</ParamField>
+
+```lua
+command.register("say", "Echo a message", function(ctx)
+    if #ctx.args < 1 then
+        ctx:reply("Usage: /say <message>")
+        return false
+    end
+    
+    local message = table.concat(ctx.args, " ")
+    logger.info(message)
+    return true
+end)
+```
+
+### Without Description
+
+You can omit the description parameter:
+
+```lua
+command.register("echo", function(ctx)
+    if #ctx.args < 1 then
+        ctx:reply("Usage: /echo <message>")
+        return false
+    end
+    
+    local message = table.concat(ctx.args, " ")
+    local log = LogPacket.new()
+    log.msg = message
+    send.to_client(log)
+    
+    return true
+end)
+```
+
+## Command Context
+
+Every command callback receives a context object:
+
+<ResponseField name="ctx.args" type="table">
+  Array of command arguments
+  
+  ```lua
+  -- For command: /test arg1 arg2 arg3
+  ctx.args[1] -- "arg1"
+  ctx.args[2] -- "arg2"
+  ctx.args[3] -- "arg3"
+  #ctx.args   -- 3
+  ```
+</ResponseField>
+
+<ResponseField name="ctx.raw" type="string">
+  The raw command string (including command name)
+  
+  ```lua
+  -- For command: /test arg1 arg2
+  ctx.raw -- "/test arg1 arg2"
+  ```
+</ResponseField>
+
+<ResponseField name="ctx:reply" type="function">
+  Send a message to the player
+  
+  <ParamField path="message" type="string" required>
+    The message to send (supports Growtopia color codes)
+  </ParamField>
+  
+  Returns `true` on success, `false` on failure.
+  
+  ```lua
+  ctx:reply("`2Success!")
+  ctx:reply("`4Error: ``Invalid input")
+  ```
+</ResponseField>
+
+## Command Management
+
+### List All Commands
+
+<ParamField path="command.list" type="function">
+  Returns a table mapping command names to descriptions
+  
+  ```lua
+  local commands = command.list()
+  for name, description in pairs(commands) do
+      logger.info("Command: {} - {}", name, description or "No description")
+  end
+  ```
+</ParamField>
+
+### Execute Commands Programmatically
+
+<ParamField path="command.execute" type="function">
+  <ParamField path="command_string" type="string" required>
+    The full command string (including prefix)
+  </ParamField>
+  
+  Returns `true` if the command executed successfully.
+  
+  ```lua
+  local success = command.execute("/say Hello World")
+  if success then
+      logger.info("Command executed successfully")
+  end
+  ```
+</ParamField>
+
+### Get Command Prefix
+
+<ParamField path="command.get_prefix" type="function">
+  Returns the current command prefix
+  
+  ```lua
+  local prefix = command.get_prefix()
+  logger.info("Current prefix: {}", prefix)
+  ```
+</ParamField>
+
+### Set Command Prefix
+
+<ParamField path="command.set_prefix" type="function">
+  <ParamField path="prefix" type="string" required>
+    The new command prefix
+  </ParamField>
+  
+  ```lua
+  command.set_prefix("!")
+  logger.info("Prefix changed to !")
+  ```
+</ParamField>
+
+## Examples
+
+### Basic Echo Command
+
+```lua
+command.register("say", "Echo a message to the client", function(ctx)
+    if #ctx.args < 1 then
+        ctx:reply("Usage: /say <message>")
+        return false
+    end
+    
+    local message = table.concat(ctx.args, " ")
+    
+    local log = LogPacket.new()
+    log.msg = message
+    send.to_client(log)
+    
+    return true
+end)
+```
+
+### Position Command
+
+```lua
+command.register("pos", "Show your current position", function(ctx)
+    local player = world:get_local_player()
+    
+    if not player then
+        ctx:reply("`4Error: ``Not in a world")
+        return false
+    end
+    
+    ctx:reply("`2Position: ``({}, {})", player.position.x, player.position.y)
+    return true
+end)
+```
+
+### Item Info Command
+
+```lua
+command.register("item", "Get item information", function(ctx)
+    if #ctx.args < 1 then
+        ctx:reply("`4Usage: ``/item <item_id>")
+        return false
+    end
+    
+    local item_id = tonumber(ctx.args[1])
+    if not item_id then
+        ctx:reply("`4Error: ``Invalid item ID")
+        return false
+    end
+    
+    local item = item_database:get_item(item_id)
+    if item then
+        ctx:reply("`2Item {}: ``{}", item.item_id, item.item_name)
+        ctx:reply("`2Type: ``{}, `2Rarity: ``{}", item.item_type, item.rarity)
+    else
+        ctx:reply("`4Error: ``Item not found")
+    end
+    
+    return true
+end)
+```
+
+### Help Command
+
+```lua
+command.register("help", "List all commands", function(ctx)
+    local commands = command.list()
+    local prefix = command.get_prefix()
+    
+    ctx:reply("`2Available Commands:")
+    
+    for name, description in pairs(commands) do
+        ctx:reply("`2{}{} ``- {}", prefix, name, description or "No description")
+    end
+    
+    return true
+end)
+```
+
+### Teleport Command
+
+```lua
+command.register("tp", "Teleport to coordinates", function(ctx)
+    if #ctx.args < 2 then
+        ctx:reply("`4Usage: ``/tp <x> <y>")
+        return false
+    end
+    
+    local x = tonumber(ctx.args[1])
+    local y = tonumber(ctx.args[2])
+    
+    if not x or not y then
+        ctx:reply("`4Error: ``Invalid coordinates")
+        return false
+    end
+    
+    local player = world:get_local_player()
+    if not player then
+        ctx:reply("`4Error: ``Not in a world")
+        return false
+    end
+    
+    -- Send teleport packet
+    local pkt = GamePacket.new()
+    pkt.type = packet.PacketType.PACKET_STATE
+    pkt.net_id = player.net_id
+    pkt.pos_x = x
+    pkt.pos_y = y
+    send.to_server(pkt)
+    
+    ctx:reply("`2Teleporting to ``({}, {})", x, y)
+    return true
+end)
+```
+
+### World Info Command
+
+```lua
+command.register("worldinfo", "Display world information", function(ctx)
+    local local_player = world:get_local_player()
+    if not local_player then
+        ctx:reply("`4Error: ``Not in a world")
+        return false
+    end
+    
+    local players = world:get_players()
+    local player_count = 0
+    for _ in pairs(players) do
+        player_count = player_count + 1
+    end
+    
+    ctx:reply("`2World Information:")
+    ctx:reply("`2Players: ``{}", player_count)
+    ctx:reply("`2Version: ``{}", world:get_version())
+    
+    return true
+end)
+```
+
+### Greet Command
+
+```lua
+command.register("greet", "Greet the player", function(ctx)
+    local player = world:get_local_player()
+    if player then
+        ctx:reply("`2Hello, ``{}!`2 Welcome to GTProxy!", player.name)
+    else
+        ctx:reply("`2Hello! ``Welcome to GTProxy!")
+    end
+    return true
+end)
+```
+
+## Best Practices
+
+<Tip>
+**Always validate arguments**
+
+```lua
+command.register("example", function(ctx)
+    if #ctx.args < 1 then
+        ctx:reply("Usage: /example <arg>")
+        return false
+    end
+    
+    -- Safe to use ctx.args[1]
+    return true
+end)
+```
+</Tip>
+
+<Tip>
+**Use Growtopia color codes**
+
+- `` `2 `` - Green (success messages)
+- `` `4 `` - Red (error messages)
+- `` `` `` - White (reset to default)
+
+```lua
+ctx:reply("`2Success: ``Operation completed")
+ctx:reply("`4Error: ``Invalid input")
+```
+</Tip>
+
+<Tip>
+**Return appropriate status**
+
+Return `true` when the command succeeds, `false` when it fails:
+
+```lua
+if not valid_input then
+    ctx:reply("`4Error: ``Invalid input")
+    return false  -- Command failed
+end
+
+-- Do work
+return true  -- Command succeeded
+```
+</Tip>
+
+<Warning>
+**Check if player is in a world**
+
+Many commands require the player to be in a world:
+
+```lua
+local player = world:get_local_player()
+if not player then
+    ctx:reply("`4Error: ``You must be in a world")
+    return false
+end
+```
+</Warning>
+
+## See Also
+
+<CardGroup cols={2}>
+  <Card title="World API" icon="globe" href="/scripting/api/world">
+    Access player and world data
+  </Card>
+  <Card title="Logger API" icon="terminal" href="/scripting/api/logger">
+    Log command execution
+  </Card>
+  <Card title="Examples" icon="code" href="/scripting/examples">
+    More command examples
+  </Card>
+</CardGroup>

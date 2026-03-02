@@ -1,0 +1,298 @@
+---
+title: Installation
+description: Install GTProxy on Windows, Linux, or macOS using pre-built binaries or build from source
+---
+
+# Installation
+
+GTProxy can be installed using pre-built binaries from GitHub releases or built from source. Choose the method that best suits your needs.
+
+## Download pre-built binary
+
+The easiest way to get started is to download a pre-built executable from the releases page.
+
+<Steps>
+  <Step title="Visit the releases page">
+    Navigate to the [GTProxy releases page](https://github.com/ZTzTopia/GTProxy/releases) on GitHub.
+  </Step>
+
+  <Step title="Download the latest release">
+    Download the appropriate binary for your platform:
+    
+    - **Windows**: `GTProxy-windows-x64.exe`
+    - **Linux**: `GTProxy-linux-x64`
+    - **macOS**: `GTProxy-macos-arm64` or `GTProxy-macos-x64`
+  </Step>
+
+  <Step title="Make executable (Linux/macOS only)">
+    On Linux or macOS, make the binary executable:
+    
+    ```bash
+    chmod +x GTProxy-linux-x64
+    ```
+  </Step>
+
+  <Step title="Run GTProxy">
+    Launch the proxy:
+    
+    **Windows:**
+    ```cmd
+    GTProxy-windows-x64.exe
+    ```
+    
+    **Linux/macOS:**
+    ```bash
+    ./GTProxy-linux-x64
+    ```
+    
+    On first run, GTProxy will create a default `config.json` file in the current directory.
+  </Step>
+</Steps>
+
+<Note>
+GTProxy will create a `config.json` configuration file and log files in the directory where you run it. Make sure you have write permissions.
+</Note>
+
+## Build from source
+
+Building from source gives you the latest features and allows you to customize the proxy.
+
+### Prerequisites
+
+<Steps>
+  <Step title="Install build tools">
+    Install the required build dependencies:
+    
+    **CMake 3.24+**
+    
+    Download from [cmake.org](https://cmake.org/) or install via package manager:
+    
+    ```bash
+    # Ubuntu/Debian
+    sudo apt install cmake
+    
+    # macOS
+    brew install cmake
+    
+    # Windows
+    winget install Kitware.CMake
+    ```
+    
+    **C++23 Compiler**
+    
+    - GCC 11+ or Clang 14+ (Linux/macOS)
+    - Visual Studio 2022+ with C++23 support (Windows)
+    - Xcode 14+ (macOS)
+  </Step>
+
+  <Step title="Install Python and Conan">
+    GTProxy uses Conan 2.0+ for dependency management.
+    
+    **Install Python 3.5+**
+    
+    Download from [python.org](https://python.org) or use your system package manager.
+    
+    <Warning>
+    On Windows, make sure to select "Add Python to PATH" during installation.
+    </Warning>
+    
+    **Install Conan package manager**
+    
+    ```bash
+    pip install "conan>2.0"
+    ```
+    
+    Verify the installation:
+    
+    ```bash
+    conan --version
+    # Should output: Conan version 2.x.x
+    ```
+  </Step>
+</Steps>
+
+### Build process
+
+<Steps>
+  <Step title="Clone the repository">
+    Clone GTProxy with all submodules:
+    
+    ```bash
+    git clone --recurse-submodules https://github.com/ZTzTopia/GTProxy.git
+    cd GTProxy
+    ```
+    
+    <Note>
+    The `--recurse-submodules` flag is important as GTProxy includes external libraries (ENet, cpp-httplib) as Git submodules.
+    </Note>
+  </Step>
+
+  <Step title="Configure the build">
+    Create a build directory and run CMake configuration:
+    
+    **Debug build (for development):**
+    
+    ```bash
+    mkdir build
+    cd build
+    cmake .. -DCMAKE_BUILD_TYPE=Debug
+    ```
+    
+    **Release build (for production):**
+    
+    ```bash
+    cmake -B build -DCMAKE_BUILD_TYPE=Release
+    ```
+    
+    During configuration, CMake will automatically install required dependencies via Conan:
+    
+    - eventpp (event dispatching)
+    - fmt (string formatting)
+    - glaze (JSON serialization)
+    - spdlog (logging)
+    - lua + sol2 (scripting engine)
+    - LibreSSL (TLS/SSL support)
+    - magic_enum (enum reflection)
+    - gtest (testing framework)
+  </Step>
+
+  <Step title="Build the project">
+    Compile GTProxy:
+    
+    ```bash
+    cmake --build build --config Release
+    ```
+    
+    For debug builds:
+    
+    ```bash
+    cmake --build build --config Debug
+    ```
+    
+    The build process will compile the main proxy executable and test suite.
+  </Step>
+
+  <Step title="Run the executable">
+    After building, the executable will be located in the build directory:
+    
+    ```bash
+    # From project root
+    ./build/src/GTProxy
+    ```
+    
+    On Windows:
+    
+    ```cmd
+    .\build\src\Release\GTProxy.exe
+    ```
+  </Step>
+</Steps>
+
+### Platform-specific notes
+
+<Tabs>
+  <Tab title="Windows (MSVC)">
+    **Visual Studio Configuration**
+    
+    If using Visual Studio, you can open the project directly:
+    
+    ```cmd
+    cmake -B build -G "Visual Studio 17 2022"
+    ```
+    
+    Then open `build/GTProxy.sln` in Visual Studio.
+    
+    **Exception Handling**
+    
+    MSVC builds use the `/EHsc` flag for proper C++ exception handling.
+  </Tab>
+  
+  <Tab title="Linux (GCC/Clang)">
+    **Compiler Selection**
+    
+    Specify a specific compiler:
+    
+    ```bash
+    # Use GCC
+    cmake -B build -DCMAKE_CXX_COMPILER=g++ -DCMAKE_BUILD_TYPE=Release
+    
+    # Use Clang
+    cmake -B build -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_BUILD_TYPE=Release
+    ```
+    
+    **Exception Handling**
+    
+    GCC/Clang builds use the `-fexceptions` flag.
+  </Tab>
+  
+  <Tab title="macOS">
+    **Apple Silicon vs Intel**
+    
+    CMake will automatically detect your architecture. For universal binaries:
+    
+    ```bash
+    cmake -B build -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
+    ```
+    
+    **Xcode Generator**
+    
+    To generate an Xcode project:
+    
+    ```bash
+    cmake -B build -G Xcode
+    open build/GTProxy.xcodeproj
+    ```
+  </Tab>
+</Tabs>
+
+## Verify installation
+
+To verify GTProxy is installed correctly, run the executable. You should see output similar to:
+
+```
+[2026-03-02 10:30:45.123] [12345] [info] Starting GTProxy (v3.0.0)
+[2026-03-02 10:30:45.234] [12345] [warn] Configuration file "config.json" not found. Creating default configuration file...
+[2026-03-02 10:30:45.345] [12345] [info] Default configuration file "config.json" created successfully.
+[2026-03-02 10:30:45.456] [12345] [info] Proxy server listening on port 16999
+```
+
+The proxy is now ready to accept connections. Continue to the [Quick start](/quickstart) guide to connect your Growtopia client.
+
+## Troubleshooting
+
+### Configuration file errors
+
+If GTProxy fails to create or load `config.json`:
+
+- Ensure you have write permissions in the current directory
+- Check that the directory path doesn't contain special characters
+- Verify the existing `config.json` has valid JSON syntax
+
+### Build errors
+
+**Conan package installation fails**
+
+If Conan fails to fetch dependencies:
+
+```bash
+# Clear Conan cache and retry
+conan remove "*" -c
+cmake -B build -DCMAKE_BUILD_TYPE=Release
+```
+
+**Submodule errors**
+
+If you get errors about missing files in `lib/`:
+
+```bash
+# Initialize submodules if not cloned with --recurse-submodules
+git submodule update --init --recursive
+```
+
+**C++23 support errors**
+
+Ensure your compiler supports C++23:
+
+- GCC 11 or newer
+- Clang 14 or newer  
+- MSVC 19.30 (Visual Studio 2022) or newer
