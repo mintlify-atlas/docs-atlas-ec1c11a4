@@ -1,0 +1,97 @@
+{
+  "projectType": "cli-tool",
+  "projectName": "GTProxy",
+  "projectDescription": "A network proxy for Growtopia that enables packet debugging and modification",
+  "theme": "aspen",
+  "primaryColor": "#22c55e",
+  "lightColor": "#86efac",
+  "darkColor": "#16a34a",
+  "navigation": {
+    "groups": [
+      {
+        "group": "Get Started",
+        "pages": [
+          "introduction",
+          "installation",
+          "quickstart"
+        ]
+      },
+      {
+        "group": "Core Concepts",
+        "pages": [
+          "concepts/architecture",
+          "concepts/packet-system",
+          "concepts/event-system"
+        ]
+      },
+      {
+        "group": "Commands",
+        "pages": [
+          "commands/overview",
+          "commands/help",
+          "commands/debug",
+          "commands/proxy",
+          "commands/warp",
+          "commands/nick",
+          "commands/skin"
+        ]
+      },
+      {
+        "group": "Lua Scripting",
+        "pages": [
+          "scripting/overview",
+          "scripting/getting-started",
+          "scripting/api/logger",
+          "scripting/api/events",
+          "scripting/api/commands",
+          "scripting/api/packets",
+          "scripting/api/scheduler",
+          "scripting/api/world",
+          "scripting/api/items",
+          "scripting/examples"
+        ]
+      },
+      {
+        "group": "Configuration",
+        "pages": [
+          "configuration/config-file",
+          "configuration/web-server"
+        ]
+      },
+      {
+        "group": "Advanced",
+        "pages": [
+          "advanced/building",
+          "advanced/development",
+          "advanced/troubleshooting"
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Packet debugging and modification",
+    "Lua scripting with extensive API",
+    "Built-in HTTP server with metadata",
+    "Sub-server redirection support",
+    "Custom command system",
+    "Event-driven architecture",
+    "Cross-platform support (Windows, Linux, macOS)"
+  ],
+  "publicApiSurface": [
+    "/help - List available commands",
+    "/debug - Toggle packet debugging",
+    "/proxy - Show proxy information",
+    "/warp <world> - Change worlds",
+    "/nick <name> - Change display name",
+    "/skin <color> - Change skin color",
+    "/exit - Stop the proxy",
+    "logger.info() - Lua logging API",
+    "event.on() - Lua event registration",
+    "command.register() - Lua command registration",
+    "send.to_client() - Send packets to client",
+    "send.to_server() - Send packets to server",
+    "scheduler.schedule() - Schedule tasks",
+    "world:get_local_player() - Access player data",
+    "item_database:get_item() - Query item database"
+  ]
+}
